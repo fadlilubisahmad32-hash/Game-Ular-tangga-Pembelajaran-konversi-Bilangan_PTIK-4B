@@ -1,0 +1,1425 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ular Tangga Digital - Konversi Bilangan</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts (Orbitron & Rajdhani for futuristic sci-fi look) -->
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Rajdhani', sans-serif;
+      background: #020617;
+      user-select: none;
+      overflow-x: hidden;
+    }
+    .font-futuristic {
+      font-family: 'Orbitron', sans-serif;
+    }
+    /* Neon Glow Effects */
+    .neon-border-cyan {
+      box-shadow: 0 0 15px rgba(6, 182, 212, 0.4);
+      border: 2px solid rgba(6, 182, 212, 0.8);
+    }
+    .neon-border-magenta {
+      box-shadow: 0 0 15px rgba(217, 70, 239, 0.4);
+      border: 2px solid rgba(217, 70, 239, 0.8);
+    }
+    .neon-text-cyan {
+      text-shadow: 0 0 8px rgba(6, 182, 212, 0.8);
+    }
+    .neon-text-magenta {
+      text-shadow: 0 0 8px rgba(217, 70, 239, 0.8);
+    }
+    /* Grid cell backgrounds */
+    .grid-cell-odd {
+      background: rgba(15, 23, 42, 0.8);
+    }
+    .grid-cell-even {
+      background: rgba(30, 41, 59, 0.8);
+    }
+    /* Custom Scrollbar for Materials */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.8);
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #06b6d4;
+      border-radius: 3px;
+    }
+    
+    /* 3D Dice styling */
+    .scene {
+      width: 80px;
+      height: 80px;
+      perspective: 300px;
+    }
+    .cube {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 1.2s cubic-bezier(0.2, 0.8, 0.3, 1.1);
+    }
+    .cube__face {
+      position: absolute;
+      width: 80px;
+      height: 80px;
+      border: 2px solid #06b6d4;
+      background: rgba(15, 23, 42, 0.95);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      font-weight: bold;
+      color: #06b6d4;
+      box-shadow: inset 0 0 15px rgba(6, 182, 212, 0.5), 0 0 10px rgba(6, 182, 212, 0.3);
+      font-family: 'Orbitron', sans-serif;
+    }
+    .cube__face--1 { transform: rotateY(  0deg) translateZ(40px); }
+    .cube__face--6 { transform: rotateY(180deg) translateZ(40px); }
+    .cube__face--3 { transform: rotateY( 90deg) translateZ(40px); }
+    .cube__face--4 { transform: rotateY(-90deg) translateZ(40px); }
+    .cube__face--5 { transform: rotateX( 90deg) translateZ(40px); }
+    .cube__face--2 { transform: rotateX(-90deg) translateZ(40px); }
+
+    /* Custom Animation effects */
+    @keyframes pulse-cyan {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.05); opacity: 0.8; }
+    }
+    .pulse-glow {
+      animation: pulse-cyan 2s infinite ease-in-out;
+    }
+
+    /* Bidak / Player piece */
+    .player-token {
+      transition: all 0.6s cubic-bezier(0.25, 1, 0.5, 1);
+      z-index: 20;
+    }
+
+    /* Grid layout enforcement for 16:9 widescreen */
+    .aspect-16-9-wrapper {
+      aspect-ratio: 16/9;
+      max-height: 95vh;
+      max-width: 170vh;
+    }
+  </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-2 md:p-4 bg-slate-950 text-slate-100">
+
+  <!-- Background matrix/circuit overlay -->
+  <div class="fixed inset-0 pointer-events-none opacity-5 bg-[linear-gradient(rgba(18,24,38,0.95)_0%,rgba(2,6,23,1)_100%)] z-0"></div>
+  <div class="fixed inset-0 pointer-events-none opacity-[0.03] z-0" style="background-image: radial-gradient(#06b6d4 1px, transparent 0), radial-gradient(#06b6d4 1px, transparent 0); background-size: 24px 24px; background-position: 0 0, 12px 12px;"></div>
+
+  <!-- MAIN CONTAINER (16:9 Aspect Ratio Lock) -->
+  <div id="app-container" class="aspect-16-9-wrapper w-full h-auto bg-slate-900/60 backdrop-blur-md rounded-2xl border border-slate-800 shadow-2xl relative flex flex-col overflow-hidden z-10">
+    
+    <!-- 1. HALAMAN LOGIN & PEMBUKA -->
+    <div id="screen-login" class="absolute inset-0 flex flex-col justify-between p-8 bg-gradient-to-br from-slate-950 via-slate-900 to-cyan-950 z-50">
+      <!-- Top header line -->
+      <div class="flex justify-between items-center border-b border-cyan-500/30 pb-4">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-lg bg-cyan-500/20 flex items-center justify-center border border-cyan-400">
+            <span class="text-xl font-bold font-futuristic text-cyan-400">SB</span>
+          </div>
+          <div>
+            <h4 class="text-sm font-semibold text-cyan-400 uppercase tracking-widest">SMP Swasta Banuhampu</h4>
+            <p class="text-xs text-slate-400">Media Pembelajaran Digital</p>
+          </div>
+        </div>
+        <div class="text-right">
+          <span class="text-xs text-slate-400 bg-slate-800 px-3 py-1 rounded-full border border-slate-700 font-futuristic">VER 2.5 - K-MERDEKA</span>
+        </div>
+      </div>
+
+      <!-- Center content -->
+      <div class="grid grid-cols-12 gap-8 my-auto items-center">
+        <!-- Info & Title -->
+        <div class="col-span-7 flex flex-col justify-center space-y-4">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-950 border border-cyan-500/30 w-max text-cyan-400 text-xs font-semibold uppercase tracking-wider">
+            <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
+            GAME EDUKASI INFORMATIKA
+          </div>
+          <h1 class="text-4xl lg:text-5xl font-extrabold font-futuristic text-white leading-tight uppercase">
+            Ular Tangga Digital<br>
+            <span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-fuchsia-400 neon-text-cyan">Konversi Bilangan</span>
+          </h1>
+          <p class="text-slate-300 text-sm md:text-base leading-relaxed max-w-lg">
+            Petualangan siber interaktif untuk menguasai sistem bilangan komputer. Selesaikan misi konversi desimal, biner, oktal, dan heksadesimal untuk melompat tinggi dan menembus gerbang kemenangan!
+          </p>
+          <div class="flex gap-4 items-center">
+            <div class="flex items-center gap-2 text-xs text-cyan-400/80 bg-cyan-950/40 px-3 py-2 rounded-lg border border-cyan-500/20">
+              <span>📟 Desimal</span>
+            </div>
+            <div class="flex items-center gap-2 text-xs text-fuchsia-400/80 bg-fuchsia-950/40 px-3 py-2 rounded-lg border border-fuchsia-500/20">
+              <span>🔌 Biner</span>
+            </div>
+            <div class="flex items-center gap-2 text-xs text-emerald-400/80 bg-emerald-950/40 px-3 py-2 rounded-lg border border-emerald-500/20">
+              <span>⚙️ Oktal</span>
+            </div>
+            <div class="flex items-center gap-2 text-xs text-amber-400/80 bg-amber-950/40 px-3 py-2 rounded-lg border border-amber-500/20">
+              <span>💎 Heksadesimal</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Form Input Login -->
+        <div class="col-span-5 bg-slate-900/80 border border-slate-800 p-6 rounded-2xl neon-border-cyan space-y-4">
+          <h3 class="text-xl font-bold font-futuristic text-center text-white pb-2 border-b border-slate-800">
+            IDENTITAS STRATEGIK
+          </h3>
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Nama Lengkap Siswa</label>
+              <input type="text" id="input-nama" placeholder="Masukkan nama Anda..." 
+                class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 rounded-xl px-4 py-3 text-slate-100 placeholder-slate-600 focus:outline-none transition font-semibold text-sm">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Kelas (SMP Swasta Banuhampu)</label>
+              <select id="input-kelas" 
+                class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 rounded-xl px-4 py-3 text-slate-100 focus:outline-none transition font-semibold text-sm">
+                <option value="VIII.1">Kelas VIII.1</option>
+                <option value="VIII.2">Kelas VIII.2</option>
+                <option value="VIII.3">Kelas VIII.3</option>
+                <option value="VIII.4">Kelas VIII.4</option>
+              </select>
+            </div>
+          </div>
+
+          <button id="btn-mulai" class="w-full py-4 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-bold font-futuristic rounded-xl shadow-[0_0_20px_rgba(6,182,212,0.4)] transition duration-200 transform hover:scale-[1.02] flex items-center justify-center gap-2">
+            MULAI BERMAIN 🚀
+          </button>
+        </div>
+      </div>
+
+      <!-- Footer/Credits -->
+      <div class="flex justify-between text-xs text-slate-500 border-t border-slate-900 pt-3">
+        <span>© 2026 SMP Swasta Banuhampu. All Rights Reserved.</span>
+        <span>Guru Pengampu: Informatika Kelas VIII</span>
+      </div>
+    </div>
+
+    <!-- 2. SCREEN UTAMA PERMAINAN (Landscape 2 Column Layout) -->
+    <div id="screen-game" class="hidden flex-1 grid grid-cols-12 overflow-hidden h-full">
+      
+      <!-- KOLOM KIRI (70%): Papan Ular Tangga -->
+      <div class="col-span-8 flex flex-col bg-slate-950 p-3 justify-between relative overflow-hidden">
+        
+        <!-- Board Container -->
+        <div class="relative w-full flex-1 flex items-center justify-center">
+          <div id="board" class="aspect-square h-full max-h-[80vh] bg-slate-900 border-4 border-slate-800 rounded-xl relative overflow-hidden shadow-[0_0_30px_rgba(0,0,0,0.8)]">
+            
+            <!-- Grid container internal khusus untuk sel-sel papan -->
+            <div id="board-cells" class="absolute inset-0 grid grid-cols-10 grid-rows-10">
+              <!-- Cell-cell akan dirender dinamis di sini oleh JS -->
+            </div>
+            
+            <!-- SVG overlay untuk Ular dan Tangga (glowing vector tracks) -->
+            <svg id="board-connections" class="absolute inset-0 w-full h-full pointer-events-none z-10" viewBox="0 0 100 100" preserveAspectRatio="none">
+              <!-- Defs untuk gradients neon glow -->
+              <defs>
+                <linearGradient id="ladder-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.9"/>
+                  <stop offset="100%" stop-color="#0284c7" stop-opacity="0.5"/>
+                </linearGradient>
+                <linearGradient id="snake-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#f43f5e" stop-opacity="0.9"/>
+                  <stop offset="100%" stop-color="#be123c" stop-opacity="0.6"/>
+                </linearGradient>
+                <filter id="glow-cyan" x="-20%" y="-20%" width="140%" height="140%">
+                  <feGaussianBlur stdDeviation="1.5" result="blur" />
+                  <feComposite in="SourceGraphic" in2="blur" operator="over" />
+                </filter>
+                <filter id="glow-magenta" x="-20%" y="-20%" width="140%" height="140%">
+                  <feGaussianBlur stdDeviation="1.5" result="blur" />
+                  <feComposite in="SourceGraphic" in2="blur" operator="over" />
+                </filter>
+              </defs>
+              <!-- Dinamis dirender oleh JS menggunakan koordinat cell -->
+            </svg>
+
+            <!-- Bidak Pemain (Bouncing Cyber Token) -->
+            <div id="player-token" class="player-token absolute w-[7%] h-[7%] bg-gradient-to-tr from-cyan-400 to-teal-300 rounded-full border-2 border-white shadow-[0_0_15px_#22d3ee] flex items-center justify-center transform -translate-x-1/2 translate-y-1/2">
+              <div class="w-2/3 h-2/3 rounded-full bg-slate-950 flex items-center justify-center text-[10px] font-bold text-cyan-400 font-futuristic">
+                VIII
+              </div>
+              <!-- Glowing shadow indicator -->
+              <div class="absolute -inset-1 rounded-full bg-cyan-400/20 animate-ping pointer-events-none"></div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Live board footer ticker -->
+        <div class="mt-2 px-3 py-1 bg-slate-900 border border-slate-800 rounded-lg flex justify-between items-center text-xs">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-cyan-500 animate-pulse"></span>
+            <span class="text-slate-400 font-semibold uppercase tracking-wider">Status:</span>
+            <span id="game-status-text" class="text-cyan-400 font-bold">Siap melempar dadu digital...</span>
+          </div>
+          <div class="text-slate-500 font-futuristic text-[10px]">SMP SW Banuhampu - Kelas VIII</div>
+        </div>
+      </div>
+
+      <!-- KOLOM KANAN (30%): Panel Informasi, Dadu, & Navigasi -->
+      <div class="col-span-4 bg-slate-900 border-l border-slate-800 flex flex-col justify-between p-4 overflow-y-auto custom-scroll">
+        
+        <!-- Player Info Card -->
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="text-xs uppercase text-slate-500 font-bold">In-Game Cadet</p>
+              <h2 id="player-display-name" class="text-lg font-bold text-white tracking-wide">Siswa</h2>
+            </div>
+            <span id="player-display-class" class="px-2.5 py-1 bg-cyan-950 text-cyan-400 border border-cyan-500/30 rounded-lg text-xs font-bold font-futuristic">VIII.1</span>
+          </div>
+
+          <!-- Progress bar -->
+          <div class="space-y-1 pt-1.5 border-t border-slate-900">
+            <div class="flex justify-between text-xs font-semibold">
+              <span class="text-slate-400">Kemajuan Orbit</span>
+              <span id="progress-percent" class="text-cyan-400 font-futuristic">Cell 1 (1%)</span>
+            </div>
+            <div class="w-full bg-slate-900 rounded-full h-2 overflow-hidden border border-slate-800">
+              <div id="progress-bar-fill" class="bg-gradient-to-r from-cyan-500 to-fuchsia-500 h-full transition-all duration-300" style="width: 1%"></div>
+            </div>
+          </div>
+
+          <!-- Stats Grid -->
+          <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-900 text-center">
+            <div class="bg-slate-900/60 p-1.5 rounded-lg border border-slate-800/80">
+              <span class="text-[10px] text-slate-500 uppercase font-bold">Skor</span>
+              <div id="stat-score" class="text-base font-bold font-futuristic text-cyan-400">0</div>
+            </div>
+            <div class="bg-slate-900/60 p-1.5 rounded-lg border border-slate-800/80">
+              <span class="text-[10px] text-slate-500 uppercase font-bold">Benar</span>
+              <div id="stat-correct" class="text-base font-bold font-futuristic text-emerald-400">0</div>
+            </div>
+            <div class="bg-slate-900/60 p-1.5 rounded-lg border border-slate-800/80">
+              <span class="text-[10px] text-slate-500 uppercase font-bold">Salah</span>
+              <div id="stat-wrong" class="text-base font-bold font-futuristic text-rose-400">0</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- DICE MECHANICS / AREA DADU -->
+        <div class="my-4 bg-slate-950/60 border border-slate-800/60 rounded-xl p-4 flex flex-col items-center justify-center space-y-4">
+          <div class="flex gap-8 items-center justify-center">
+            <!-- 3D Dice Display -->
+            <div class="scene">
+              <div id="dice" class="cube">
+                <div class="cube__face cube__face--1">1</div>
+                <div class="cube__face cube__face--2">2</div>
+                <div class="cube__face cube__face--3">3</div>
+                <div class="cube__face cube__face--4">4</div>
+                <div class="cube__face cube__face--5">5</div>
+                <div class="cube__face cube__face--6">6</div>
+              </div>
+            </div>
+            <!-- Interactive Roll Prompt -->
+            <div class="flex flex-col">
+              <span class="text-xs text-slate-400 uppercase font-bold">Generator Gerak</span>
+              <span id="dice-roll-result" class="text-xl font-black font-futuristic text-cyan-400 uppercase tracking-wider neon-text-cyan">ROLL READY</span>
+              <span class="text-[11px] text-slate-500">Klik tombol di bawah untuk acak</span>
+            </div>
+          </div>
+
+          <button id="btn-roll" class="w-full py-3.5 bg-gradient-to-r from-fuchsia-500 to-indigo-600 hover:from-fuchsia-400 hover:to-indigo-500 text-white font-bold font-futuristic rounded-xl transition shadow-[0_0_15px_rgba(217,70,239,0.3)] transform active:scale-95 flex items-center justify-center gap-2">
+            🎲 LEMPAR DADU DIGITAL
+          </button>
+        </div>
+
+        <!-- SIDEBAR NAVIGATION BUTTONS -->
+        <div class="space-y-2">
+          <button id="btn-materi" class="w-full py-2.5 bg-slate-950 border border-slate-800 hover:border-cyan-500/50 rounded-xl text-sm font-semibold transition text-cyan-400 hover:bg-cyan-950/20 flex items-center justify-center gap-2">
+            📘 BACA MATERI KONVERSI
+          </button>
+          
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-restart" class="py-2 bg-slate-950 border border-slate-800 hover:border-amber-500/50 rounded-lg text-xs font-semibold text-amber-500 transition hover:bg-amber-950/20 flex items-center justify-center gap-1">
+              🔄 Reset Game
+            </button>
+            <button id="btn-exit" class="py-2 bg-slate-950 border border-slate-800 hover:border-rose-500/50 rounded-lg text-xs font-semibold text-rose-500 transition hover:bg-rose-950/20 flex items-center justify-center gap-1">
+              🚪 Keluar
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- 3. MODAL POPUP SOAL (Cyber Challenge Modal) -->
+    <div id="modal-question" class="hidden absolute inset-0 z-50 flex items-center justify-center bg-slate-950/90 backdrop-blur-md p-6">
+      <div class="bg-slate-900 border-2 border-cyan-500 rounded-2xl w-full max-w-lg p-6 flex flex-col justify-between shadow-[0_0_30px_rgba(6,182,212,0.3)] space-y-4">
+        <!-- Header Soal -->
+        <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+          <div class="flex items-center gap-2 text-cyan-400">
+            <span class="animate-pulse">⚠️</span>
+            <span class="text-sm font-bold font-futuristic uppercase tracking-widest">GERBANG VERIFIKASI SIBER</span>
+          </div>
+          <span id="question-type" class="px-2.5 py-1 rounded bg-slate-950 border border-slate-800 text-xs font-semibold text-fuchsia-400">DESIMAL ➜ BINER</span>
+        </div>
+
+        <!-- Isi Soal -->
+        <div class="space-y-3">
+          <p class="text-xs text-slate-400 uppercase tracking-wider font-semibold">Tantangan Keamanan Node:</p>
+          <div class="bg-slate-950 p-4 rounded-xl border border-slate-800">
+            <h3 id="question-text" class="text-lg font-bold text-center text-white font-futuristic tracking-wide">
+              Konversikan bilangan desimal <span class="text-cyan-400">25</span> ke dalam format biner!
+            </h3>
+          </div>
+        </div>
+
+        <!-- Pilihan Jawaban -->
+        <div class="grid grid-cols-2 gap-3" id="answer-options-container">
+          <!-- Tombol Pilihan Jawaban akan disisipkan via JS -->
+        </div>
+
+        <!-- Footer / Feedback -->
+        <div class="flex items-center justify-between text-xs text-slate-400 border-t border-slate-800/80 pt-3">
+          <span>Jawab dengan benar untuk menetap & naik!</span>
+          <span class="text-rose-400 font-semibold">Salah menjawab = mundur 2 langkah!</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. MODAL POPUP MATERI (Interactive Learning Terminal) -->
+    <div id="modal-materi" class="hidden absolute inset-0 z-50 flex items-center justify-center bg-slate-950/90 backdrop-blur-md p-6">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-4xl h-[85%] flex flex-col shadow-[0_0_40px_rgba(0,0,0,0.8)] overflow-hidden">
+        
+        <!-- Header -->
+        <div class="flex justify-between items-center bg-slate-950 p-4 border-b border-slate-800">
+          <div class="flex items-center gap-2 text-cyan-400">
+            <span>💾</span>
+            <h2 class="text-lg font-bold font-futuristic uppercase tracking-widest">MODUL UTAMA SISTEM BILANGAN</h2>
+          </div>
+          <button id="btn-close-materi" class="w-8 h-8 rounded-lg bg-slate-900 text-slate-400 hover:text-white border border-slate-800 hover:border-rose-500 transition flex items-center justify-center font-bold">✕</button>
+        </div>
+
+        <!-- Body / Content Split -->
+        <div class="flex-1 flex overflow-hidden">
+          <!-- Sidebar Navigasi Sub-Materi -->
+          <div class="w-1/4 bg-slate-950/80 border-r border-slate-800 flex flex-col p-2 space-y-1">
+            <button onclick="switchMateriTab('desimal')" class="materi-tab-btn active w-full py-2.5 px-3 rounded-lg text-left text-xs font-semibold tracking-wider uppercase transition text-cyan-400 bg-cyan-950/30 border border-cyan-500/30">
+              1. Desimal (Basis 10)
+            </button>
+            <button onclick="switchMateriTab('biner')" class="materi-tab-btn w-full py-2.5 px-3 rounded-lg text-left text-xs font-semibold tracking-wider uppercase transition text-slate-400 hover:text-white hover:bg-slate-850">
+              2. Biner (Basis 2)
+            </button>
+            <button onclick="switchMateriTab('oktal')" class="materi-tab-btn w-full py-2.5 px-3 rounded-lg text-left text-xs font-semibold tracking-wider uppercase transition text-slate-400 hover:text-white hover:bg-slate-850">
+              3. Oktal (Basis 8)
+            </button>
+            <button onclick="switchMateriTab('heksa')" class="materi-tab-btn w-full py-2.5 px-3 rounded-lg text-left text-xs font-semibold tracking-wider uppercase transition text-slate-400 hover:text-white hover:bg-slate-850">
+              4. Heksadesimal (Basis 16)
+            </button>
+            <button onclick="switchMateriTab('konversi')" class="materi-tab-btn w-full py-2.5 px-3 rounded-lg text-left text-xs font-semibold tracking-wider uppercase transition text-slate-400 hover:text-white hover:bg-slate-850">
+              💡 Panduan Konversi
+            </button>
+          </div>
+
+          <!-- Content Display (Scrollable) -->
+          <div class="w-3/4 p-6 overflow-y-auto custom-scroll space-y-4" id="materi-content-area">
+            <!-- Isi Konten Materi akan di-inject dinamis melalui JS -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. HALAMAN LAPORAN AKHIR / KEMENANGAN -->
+    <div id="screen-victory" class="hidden absolute inset-0 flex flex-col justify-between p-8 bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 z-50 overflow-y-auto custom-scroll">
+      <!-- Confetti Canvas Background Overlay -->
+      <canvas id="victory-confetti" class="absolute inset-0 w-full h-full pointer-events-none z-0"></canvas>
+
+      <div class="relative z-10 flex flex-col justify-between h-full space-y-4">
+        <!-- Header -->
+        <div class="text-center">
+          <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-950/60 border border-emerald-500/50 text-emerald-400 text-xs font-bold uppercase tracking-widest mb-3">
+            🏆 MISI SELESAI - GERBANG 100 DITEMBUS!
+          </div>
+          <h1 class="text-3xl lg:text-4xl font-black font-futuristic text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-cyan-300 neon-text-cyan uppercase leading-tight">
+            Transmisi Data Berhasil! Anda Menang!
+          </h1>
+        </div>
+
+        <!-- Raport Hasil Belajar Box -->
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 max-w-2xl mx-auto w-full shadow-2xl">
+          <h3 class="text-sm font-semibold tracking-widest text-center text-slate-400 uppercase pb-3 border-b border-slate-800">
+            LAPORAN PRESTASI SIBER INFORMATIKA
+          </h3>
+
+          <div class="grid grid-cols-2 gap-4 my-4">
+            <!-- Left Info -->
+            <div class="space-y-2 border-r border-slate-800 pr-4 text-sm">
+              <div class="flex justify-between">
+                <span class="text-slate-500">Nama Siswa:</span>
+                <span id="final-name" class="font-bold text-white text-right">Ali Al-Rasyid</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-500">Kelas:</span>
+                <span id="final-class" class="font-bold text-cyan-400">VIII.1</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-500">Sekolah:</span>
+                <span class="font-semibold text-slate-300 text-right">SMP S Banuhampu</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-500">Waktu Bermain:</span>
+                <span id="final-time" class="font-bold text-white">05:24 Menit</span>
+              </div>
+            </div>
+
+            <!-- Right Performance Stats -->
+            <div class="grid grid-cols-2 gap-2 text-center items-center">
+              <div class="bg-slate-950 p-2.5 rounded-xl border border-slate-800">
+                <span class="text-[10px] text-slate-500 font-bold uppercase">Skor Evaluasi</span>
+                <div id="final-score" class="text-xl font-bold font-futuristic text-cyan-400">95</div>
+              </div>
+              <div class="bg-slate-950 p-2.5 rounded-xl border border-slate-800">
+                <span class="text-[10px] text-slate-500 font-bold uppercase">Benar / Salah</span>
+                <div class="text-sm font-semibold mt-1">
+                  <span id="final-correct" class="text-emerald-400 font-futuristic">12</span> <span class="text-slate-600">/</span> <span id="final-wrong" class="text-rose-400 font-futuristic">2</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Predikat & Lencana Penilaian -->
+          <div class="bg-slate-950/90 border-2 border-fuchsia-500/40 p-4 rounded-xl text-center space-y-1">
+            <span class="text-xs text-fuchsia-400 font-semibold tracking-wider uppercase">Lencana Hasil Belajar Kelas VIII</span>
+            <div id="final-badge" class="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 to-amber-200 uppercase tracking-widest font-futuristic py-1">
+              🏆 MASTER KONVERSI BILANGAN
+            </div>
+            <p id="final-feedback-text" class="text-xs text-slate-400 italic max-w-md mx-auto">
+              "Luar biasa! Pemahaman Anda tentang konversi desimal, biner, oktal, dan heksadesimal berada pada level profesional."
+            </p>
+          </div>
+        </div>
+
+        <!-- Action Options -->
+        <div class="flex justify-center gap-4">
+          <button id="btn-victory-restart" class="px-6 py-3 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-bold font-futuristic rounded-xl transition shadow-[0_0_15px_rgba(6,182,212,0.3)]">
+            🔄 MAINKAN LAGI
+          </button>
+          <button id="btn-victory-logout" class="px-6 py-3 bg-slate-900 border border-slate-800 hover:border-rose-500/50 text-rose-400 hover:text-white font-bold font-futuristic rounded-xl transition">
+            🚪 KELUAR APLIKASI
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- MAIN SCRIPT LOGIC -->
+  <script>
+    // === GAME CONFIGURATION & STATIC ASSETS ===
+    const BOARD_ROWS = 10;
+    const BOARD_COLS = 10;
+    const TOTAL_TILES = 100;
+
+    // Ladders (Tangga) definisikan titik naik: {start, end}
+    const LADDERS = {
+      3: 21,
+      8: 30,
+      28: 84,
+      58: 77,
+      75: 96,
+      80: 100
+    };
+
+    // Snakes (Ular) definisikan titik turun: {start, end}
+    const SNAKES = {
+      17: 4,
+      52: 29,
+      62: 44,
+      95: 73,
+      98: 79
+    };
+
+    // === GAMEPLAY STATE STATE ===
+    let player = {
+      name: "",
+      class: "VIII.1",
+      position: 1,
+      score: 0,
+      correctAnswers: 0,
+      wrongAnswers: 0,
+      startTime: null,
+      isRolling: false,
+      isAnimateMoving: false
+    };
+
+    let activeQuestion = null;
+    let timerInterval = null;
+
+    // === SOUND SYNTHESIZER (Web Audio API) ===
+    // Menjamin efek suara dapat diputar langsung secara independen tanpa memuat file audio eksternal.
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    function playSynthSound(type) {
+      if (!audioCtx) return;
+      
+      // Resume context jika tertidur karena kebijakan browser
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      const now = audioCtx.currentTime;
+
+      if (type === 'roll') {
+        // Efek putaran dadu (suara click berturut-turut)
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(150, now);
+        osc.frequency.exponentialRampToValueAtTime(600, now + 0.3);
+        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+        osc.start(now);
+        osc.stop(now + 0.3);
+      } else if (type === 'correct') {
+        // Nada sukses double ring (glowing)
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(523.25, now); // C5
+        osc.frequency.setValueAtTime(659.25, now + 0.1); // E5
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+        osc.start(now);
+        osc.stop(now + 0.3);
+      } else if (type === 'wrong') {
+        // Nada rendah gagal (buzzer)
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(130, now); // C3
+        osc.frequency.linearRampToValueAtTime(90, now + 0.4);
+        gain.gain.setValueAtTime(0.25, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+        osc.start(now);
+        osc.stop(now + 0.4);
+      } else if (type === 'ladder') {
+        // Tangga nada naik cepat (arpeggio)
+        osc.type = 'sine';
+        const notes = [261.63, 329.63, 392.00, 523.25, 659.25, 783.99]; // Arpeggio C Major
+        notes.forEach((freq, idx) => {
+          osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+        });
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.6);
+        osc.start(now);
+        osc.stop(now + 0.6);
+      } else if (type === 'snake') {
+        // Sweeping frekuensi turun lambat (gagal terperosok)
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(440, now);
+        osc.frequency.exponentialRampToValueAtTime(110, now + 0.8);
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.8);
+        osc.start(now);
+        osc.stop(now + 0.8);
+      } else if (type === 'victory') {
+        // Fanfare kemenangan mega megah
+        osc.type = 'sine';
+        const notes = [523.25, 659.25, 783.99, 1046.50];
+        notes.forEach((freq, idx) => {
+          osc.frequency.setValueAtTime(freq, now + idx * 0.15);
+        });
+        gain.gain.setValueAtTime(0.25, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 1.2);
+        osc.start(now);
+        osc.stop(now + 1.2);
+      }
+    }
+
+    // === BOARD RENDERING ENGINE ===
+    // Menentukan koordinat X (left) & Y (bottom) dari setiap nomor cell (1-100)
+    function getCellCoords(num) {
+      let zeroBasedIdx = num - 1;
+      let row = Math.floor(zeroBasedIdx / 10); // 0 (paling bawah) s.d 9 (paling atas)
+      let col = zeroBasedIdx % 10;
+      
+      // Arah jalannya ular tangga zig-zag (Boustrophedon)
+      if (row % 2 === 1) {
+        col = 9 - col; // Jalur berbalik ke arah sebaliknya di baris ganjil
+      }
+      
+      return {
+        left: col * 10,  // Dalam persen %
+        bottom: row * 10 // Dalam persen %
+      };
+    }
+
+    // Mengambil titik tengah dari cell dalam persen (digunakan untuk menggambar koneksi SVG)
+    function getTileCenterSvg(num) {
+      let coords = getCellCoords(num);
+      return {
+        x: coords.left + 5,
+        y: 100 - (coords.bottom + 5)
+      };
+    }
+
+    // Inisialisasi Papan Permainan
+    function buildGameBoard() {
+      const cellsContainer = document.getElementById('board-cells');
+      cellsContainer.innerHTML = ''; // Hanya bersihkan container sel, bukan seluruh papan (SVG & player-token tetap ada)
+      
+      // Render cell dari 100 turun ke 1
+      for (let r = 9; r >= 0; r--) {
+        for (let c = 0; c < 10; c++) {
+          let colIndex = c;
+          if (r % 2 === 1) {
+            colIndex = 9 - c; // Boustrophedon
+          }
+          let cellNum = r * 10 + colIndex + 1;
+          
+          const cell = document.createElement('div');
+          cell.id = `cell-${cellNum}`;
+          cell.className = `relative flex items-center justify-center border border-slate-800 text-[11px] font-bold font-futuristic transition duration-300 ${cellNum % 2 === 0 ? 'grid-cell-even' : 'grid-cell-odd'}`;
+          
+          // Tandai cell khusus
+          if (cellNum === 1) {
+            cell.classList.add('bg-cyan-950/40', 'border-cyan-500/50');
+            cell.innerHTML = `<span class="absolute bottom-1 right-1 text-[8px] text-cyan-400">START</span>`;
+          } else if (cellNum === 100) {
+            cell.classList.add('bg-fuchsia-950/40', 'border-fuchsia-500/50');
+            cell.innerHTML = `<span class="absolute top-1 left-1 text-[8px] text-fuchsia-400 animate-pulse">GATEWAY</span>`;
+          }
+          
+          // Tampilkan nomor cell
+          const numSpan = document.createElement('span');
+          numSpan.className = `absolute top-1 right-1 opacity-40 ${cellNum === 100 || cellNum === 1 ? 'hidden' : ''}`;
+          numSpan.innerText = cellNum;
+          cell.appendChild(numSpan);
+
+          // Dekorasi visual untuk tangga (cyan glow) & ular (magenta glow)
+          if (LADDERS[cellNum]) {
+            cell.innerHTML += `<span class="absolute bottom-1 left-1 text-cyan-400 text-[9px] font-extrabold">▲ ${LADDERS[cellNum]}</span>`;
+          } else if (SNAKES[cellNum]) {
+            cell.innerHTML += `<span class="absolute bottom-1 left-1 text-rose-500 text-[9px] font-extrabold">▼ ${SNAKES[cellNum]}</span>`;
+          }
+
+          cellsContainer.appendChild(cell);
+        }
+      }
+
+      // Pastikan bidak berada di posisi semula
+      updatePlayerBidakPosition(false);
+      // Redraw koneksi setelah DOM siap
+      setTimeout(drawConnections, 200);
+    }
+
+    // Menggambar Jalur Tangga & Ular pada Lapisan SVG
+    function drawConnections() {
+      const svg = document.getElementById('board-connections');
+      svg.innerHTML = svg.querySelector('defs').outerHTML; // Simpan defs, hapus line lama
+      
+      // Gambar Tangga (Beam Cyan Glowing)
+      for (let start in LADDERS) {
+        let end = LADDERS[start];
+        let pStart = getTileCenterSvg(parseInt(start));
+        let pEnd = getTileCenterSvg(parseInt(end));
+        
+        // Buat double glowing track line
+        const lineShadow = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        lineShadow.setAttribute("x1", pStart.x);
+        lineShadow.setAttribute("y1", pStart.y);
+        lineShadow.setAttribute("x2", pEnd.x);
+        lineShadow.setAttribute("y2", pEnd.y);
+        lineShadow.setAttribute("stroke", "#22d3ee");
+        lineShadow.setAttribute("stroke-width", "1.5");
+        lineShadow.setAttribute("filter", "url(#glow-cyan)");
+        lineShadow.setAttribute("stroke-dasharray", "2,1");
+        svg.appendChild(lineShadow);
+
+        const lineCore = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        lineCore.setAttribute("x1", pStart.x);
+        lineCore.setAttribute("y1", pStart.y);
+        lineCore.setAttribute("x2", pEnd.x);
+        lineCore.setAttribute("y2", pEnd.y);
+        lineCore.setAttribute("stroke", "url(#ladder-grad)");
+        lineCore.setAttribute("stroke-width", "0.8");
+        svg.appendChild(lineCore);
+      }
+
+      // Gambar Ular (Laser Merah Mengular)
+      for (let start in SNAKES) {
+        let end = SNAKES[start];
+        let pStart = getTileCenterSvg(parseInt(start));
+        let pEnd = getTileCenterSvg(parseInt(end));
+        
+        // Gunakan curve path dinamis agar menyerupai ular siber berliku
+        let dx = pEnd.x - pStart.x;
+        let dy = pEnd.y - pStart.y;
+        let cx1 = pStart.x + dx * 0.25 + 8;
+        let cy1 = pStart.y + dy * 0.25 - 8;
+        let cx2 = pStart.x + dx * 0.75 - 8;
+        let cy2 = pStart.y + dy * 0.75 + 8;
+
+        const pathShadow = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        const dStr = `M ${pStart.x} ${pStart.y} C ${cx1} ${cy1}, ${cx2} ${cy2}, ${pEnd.x} ${pEnd.y}`;
+        pathShadow.setAttribute("d", dStr);
+        pathShadow.setAttribute("fill", "none");
+        pathShadow.setAttribute("stroke", "#f43f5e");
+        pathShadow.setAttribute("stroke-width", "1.5");
+        pathShadow.setAttribute("filter", "url(#glow-magenta)");
+        svg.appendChild(pathShadow);
+
+        const pathCore = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        pathCore.setAttribute("d", dStr);
+        pathCore.setAttribute("fill", "none");
+        pathCore.setAttribute("stroke", "url(#snake-grad)");
+        pathCore.setAttribute("stroke-width", "0.8");
+        svg.appendChild(pathCore);
+      }
+    }
+
+    // Memperbarui letak bidak visual pada layar dengan animasi
+    function updatePlayerBidakPosition(animate = true) {
+      const bidak = document.getElementById('player-token');
+      const coords = getCellCoords(player.position);
+      
+      // Set nilai posisi inline gaya persen sesuai cell
+      if (animate) {
+        bidak.style.left = `${coords.left + 5}%`;
+        bidak.style.bottom = `${coords.bottom + 5}%`;
+      } else {
+        // Instan (saat awal memuat game)
+        bidak.style.transition = 'none';
+        bidak.style.left = `${coords.left + 5}%`;
+        bidak.style.bottom = `${coords.bottom + 5}%`;
+        setTimeout(() => {
+          bidak.style.transition = 'all 0.6s cubic-bezier(0.25, 1, 0.5, 1)';
+        }, 50);
+      }
+
+      // Update progress stat bar di sidebar
+      const progressPercent = Math.min(100, Math.round((player.position / TOTAL_TILES) * 100));
+      document.getElementById('progress-percent').innerText = `Cell ${player.position} (${progressPercent}%)`;
+      document.getElementById('progress-bar-fill').style.width = `${progressPercent}%`;
+    }
+
+    // === MULTI-MODE CONVERSION GENERATOR ===
+    // Menghasikan soal konversi bilangan secara acak (SMP Grade VIII Appropriate)
+    function generateConversionQuestion() {
+      const types = ['dec-to-bin', 'bin-to-dec', 'dec-to-oct', 'dec-to-hex'];
+      const chosenType = types[Math.floor(Math.random() * types.length)];
+      
+      let questionText = "";
+      let typeLabel = "";
+      let correctAnswer = "";
+      let options = [];
+
+      if (chosenType === 'dec-to-bin') {
+        typeLabel = "DESIMAL ➜ BINER";
+        const dec = Math.floor(Math.random() * 26) + 5; // Bilangan desimal 5 s.d 30
+        questionText = `Konversikan bilangan desimal <span class="text-cyan-400 font-bold font-futuristic">${dec}</span> ke biner!`;
+        correctAnswer = dec.toString(2);
+        
+        // Generate distractors
+        options = [
+          correctAnswer,
+          (dec + 2).toString(2),
+          (dec - 1 > 0 ? dec - 1 : dec + 5).toString(2),
+          (dec + 6).toString(2)
+        ];
+      } 
+      else if (chosenType === 'bin-to-dec') {
+        typeLabel = "BINER ➜ DESIMAL";
+        const dec = Math.floor(Math.random() * 20) + 4; // Desimal 4 s.d 23
+        const bin = dec.toString(2);
+        questionText = `Konversikan bilangan biner <span class="text-fuchsia-400 font-bold font-futuristic">${bin}</span> ke desimal!`;
+        correctAnswer = dec.toString();
+        
+        options = [
+          correctAnswer,
+          (dec + 2).toString(),
+          (dec - 1).toString(),
+          (dec + (Math.random() > 0.5 ? 3 : -3)).toString()
+        ];
+      } 
+      else if (chosenType === 'dec-to-oct') {
+        typeLabel = "DESIMAL ➜ OKTAL";
+        const dec = Math.floor(Math.random() * 50) + 10; // Desimal 10 s.d 59
+        questionText = `Konversikan bilangan desimal <span class="text-emerald-400 font-bold font-futuristic">${dec}</span> ke oktal (basis 8)!`;
+        correctAnswer = dec.toString(8);
+        
+        options = [
+          correctAnswer,
+          (dec + 4).toString(8),
+          (dec - 2 > 0 ? dec - 2 : dec + 8).toString(8),
+          (dec + 10).toString(8)
+        ];
+      } 
+      else if (chosenType === 'dec-to-hex') {
+        typeLabel = "DESIMAL ➜ HEKSADESIMAL";
+        const dec = Math.floor(Math.random() * 100) + 10; // Desimal 10 s.d 109
+        questionText = `Konversikan bilangan desimal <span class="text-amber-400 font-bold font-futuristic">${dec}</span> ke heksadesimal (basis 16)!`;
+        correctAnswer = dec.toString(16).toUpperCase();
+        
+        options = [
+          correctAnswer,
+          (dec + 5).toString(16).toUpperCase(),
+          (dec - 3 > 0 ? dec - 3 : dec + 12).toString(16).toUpperCase(),
+          (dec + 16).toString(16).toUpperCase()
+        ];
+      }
+
+      // Shuffle options
+      options = [...new Set(options)]; // Hapus duplikat opsional
+      while (options.length < 4) { // Tambal jika ada yang kembar terbuang
+        let fallbackVal = (Math.floor(Math.random() * 200)).toString(16).toUpperCase();
+        options.push(fallbackVal);
+      }
+      options.sort(() => Math.random() - 0.5);
+
+      return {
+        type: typeLabel,
+        text: questionText,
+        correct: correctAnswer,
+        choices: options
+      };
+    }
+
+    // === GAME CORE LOGIC ===
+
+    // Tombol Mulai Bermain di-click
+    document.getElementById('btn-mulai').addEventListener('click', () => {
+      const namaInput = document.getElementById('input-nama').value.trim();
+      const kelasInput = document.getElementById('input-kelas').value;
+
+      if (!namaInput) {
+        alert("Harap masukkan nama lengkap Anda terlebih dahulu!");
+        return;
+      }
+
+      // Inisialisasi state pemain
+      player.name = namaInput;
+      player.class = kelasInput;
+      player.position = 1;
+      player.score = 0;
+      player.correctAnswers = 0;
+      player.wrongAnswers = 0;
+      player.startTime = new Date();
+
+      // Sinkronisasi display UI
+      document.getElementById('player-display-name').innerText = player.name;
+      document.getElementById('player-display-class').innerText = player.class;
+      updateStatsUI();
+
+      // Transisi Screen
+      document.getElementById('screen-login').classList.add('hidden');
+      document.getElementById('screen-game').classList.remove('hidden');
+
+      // Bangun papan
+      buildGameBoard();
+      playSynthSound('correct');
+    });
+
+    // Sinkronisasi Data Skor ke Sidebar
+    function updateStatsUI() {
+      document.getElementById('stat-score').innerText = player.score;
+      document.getElementById('stat-correct').innerText = player.correctAnswers;
+      document.getElementById('stat-wrong').innerText = player.wrongAnswers;
+    }
+
+    // Aksi Mengocok Dadu 3D CSS
+    document.getElementById('btn-roll').addEventListener('click', () => {
+      if (player.isRolling || player.isAnimateMoving) return;
+      
+      player.isRolling = true;
+      document.getElementById('btn-roll').disabled = true;
+      document.getElementById('game-status-text').innerText = "Dadu digital sedang dikocok...";
+      playSynthSound('roll');
+
+      const diceVal = Math.floor(Math.random() * 6) + 1;
+      const cube = document.getElementById('dice');
+
+      // Putar dadu menggunakan transformasi 3D secara acak untuk memberi sensasi putaran nyata
+      const xRot = Math.floor(Math.random() * 4) * 360 + getDiceRotation(diceVal).x;
+      const yRot = Math.floor(Math.random() * 4) * 360 + getDiceRotation(diceVal).y;
+
+      cube.style.transform = `rotateX(${xRot}deg) rotateY(${yRot}deg)`;
+
+      // Tunggu hingga animasi putaran dadu selesai (1.2 detik)
+      setTimeout(() => {
+        document.getElementById('dice-roll-result').innerText = `ROLL: ${diceVal}`;
+        playSynthSound('roll');
+        
+        // Mulai memindahkan langkah bidak pemain secara berangsur
+        movePlayerStepByStep(diceVal);
+      }, 1200);
+    });
+
+    // Peta rotasi 3D CSS untuk setiap angka dadu
+    function getDiceRotation(value) {
+      switch (value) {
+        case 1: return { x: 0, y: 0 };
+        case 6: return { x: 0, y: 180 };
+        case 3: return { x: 0, y: -90 };
+        case 4: return { x: 0, y: 90 };
+        case 5: return { x: -90, y: 0 };
+        case 2: return { x: 90, y: 0 };
+      }
+    }
+
+    // Melangkah satu demi satu agar beranimasi
+    async function movePlayerStepByStep(steps) {
+      player.isAnimateMoving = true;
+      let stepsTaken = 0;
+
+      while (stepsTaken < steps) {
+        if (player.position >= TOTAL_TILES) break;
+        
+        player.position += 1;
+        updatePlayerBidakPosition(true);
+        playSynthSound('roll'); // Suara ketukan kecil
+        
+        // Jeda waktu per langkah visual (350 milidetik)
+        await new Promise(resolve => setTimeout(resolve, 350));
+        stepsTaken++;
+      }
+
+      // Selesai melangkah, periksa aksi pemicu cell
+      setTimeout(() => {
+        handleLandingAction();
+      }, 300);
+    }
+
+    // Aksi saat berhenti di cell tertentu
+    function handleLandingAction() {
+      // Periksa apakah langsung mencapai 100
+      if (player.position >= TOTAL_TILES) {
+        showVictoryScreen();
+        return;
+      }
+
+      // Munculkan popup Soal Evaluasi Konversi
+      triggerQuestionPopup();
+    }
+
+    // Buat dan munculkan popup Tantangan Konversi
+    function triggerQuestionPopup() {
+      activeQuestion = generateConversionQuestion();
+      
+      document.getElementById('question-type').innerText = activeQuestion.type;
+      document.getElementById('question-text').innerHTML = activeQuestion.text;
+      
+      const container = document.getElementById('answer-options-container');
+      container.innerHTML = ''; // Hapus sisa lama
+      
+      // Sisipkan 4 tombol pilihan ganda
+      activeQuestion.choices.forEach((choice, index) => {
+        const optionBtn = document.createElement('button');
+        optionBtn.className = `py-3 px-4 bg-slate-950 border border-slate-800 hover:border-cyan-500 rounded-xl text-left text-sm font-semibold transition hover:bg-cyan-950/20 text-slate-200 hover:text-white flex items-center gap-3`;
+        optionBtn.innerHTML = `
+          <span class="w-6 h-6 rounded-md bg-slate-900 border border-slate-800 text-cyan-400 font-futuristic text-xs flex items-center justify-center font-bold">${String.fromCharCode(65 + index)}</span>
+          <span class="font-futuristic">${choice}</span>
+        `;
+        optionBtn.onclick = () => submitAnswer(choice, optionBtn);
+        container.appendChild(optionBtn);
+      });
+
+      document.getElementById('modal-question').classList.remove('hidden');
+    }
+
+    // Proses Jawaban yang Dipilih Siswa
+    function submitAnswer(chosenVal, clickedBtn) {
+      const allButtons = document.getElementById('answer-options-container').querySelectorAll('button');
+      // Kunci semua tombol agar tidak di-klik ganda
+      allButtons.forEach(btn => btn.disabled = true);
+
+      const isCorrect = (chosenVal === activeQuestion.correct);
+
+      if (isCorrect) {
+        // Efek Sukses
+        clickedBtn.classList.remove('border-slate-800', 'hover:border-cyan-500');
+        clickedBtn.classList.add('border-emerald-500', 'bg-emerald-950/20', 'text-emerald-400');
+        playSynthSound('correct');
+        
+        player.score += 10;
+        player.correctAnswers += 1;
+        document.getElementById('game-status-text').innerText = `Verifikasi Sukses! Posisi dipertahankan.`;
+      } else {
+        // Efek Gagal
+        clickedBtn.classList.remove('border-slate-800', 'hover:border-cyan-500');
+        clickedBtn.classList.add('border-rose-500', 'bg-rose-950/20', 'text-rose-400');
+        
+        // Beri highlight warna hijau ke jawaban yang benar sebagai proses pembelajaran
+        allButtons.forEach(btn => {
+          if (btn.innerText.trim().endsWith(activeQuestion.correct)) {
+            btn.classList.add('border-emerald-500/80', 'bg-emerald-950/10', 'text-emerald-400');
+          }
+        });
+
+        playSynthSound('wrong');
+        player.score = Math.max(0, player.score - 5);
+        player.wrongAnswers += 1;
+        document.getElementById('game-status-text').innerText = `Verifikasi Gagal! Bersiap mundur...`;
+      }
+
+      updateStatsUI();
+
+      // Berikan waktu jeda membaca jawaban yang benar (1.5 detik) sebelum popup ditutup dan bidak dijalankan
+      setTimeout(async () => {
+        // Sembunyikan modal
+        document.getElementById('modal-question').classList.add('hidden');
+
+        if (isCorrect) {
+          // Periksa apakah mendarat di kaki tangga (LADDER CLIMB)
+          if (LADDERS[player.position]) {
+            const startNode = player.position;
+            const endNode = LADDERS[startNode];
+            document.getElementById('game-status-text').innerText = `MENGAKTIFKAN LIFT TANGGA CYBER: ${startNode} ➜ ${endNode}!`;
+            playSynthSound('ladder');
+            
+            // Jeda sejenak sebelum naik tangga secara visual
+            await new Promise(r => setTimeout(r, 600));
+            player.position = endNode;
+            updatePlayerBidakPosition(true);
+            playSynthSound('correct');
+          }
+        } else {
+          // JAWABAN SALAH: Mundur 2 langkah atau tergelincir ular (jika ada ular di situ)
+          let penaltyPos = Math.max(1, player.position - 2);
+          document.getElementById('game-status-text').innerText = `Sistem Error! Mundur ke node ${penaltyPos}...`;
+          
+          player.position = penaltyPos;
+          updatePlayerBidakPosition(true);
+          playSynthSound('snake');
+          await new Promise(r => setTimeout(r, 800));
+
+          // Periksa apakah di posisi baru setelah penalty terdapat Ular (SNAKE SLIDE)
+          if (SNAKES[player.position]) {
+            const startSnake = player.position;
+            const endSnake = SNAKES[startSnake];
+            document.getElementById('game-status-text').innerText = `TERINTRUSI VIRUS ULAR SIBER: ${startSnake} ➜ ${endSnake}!`;
+            playSynthSound('snake');
+            
+            await new Promise(r => setTimeout(r, 600));
+            player.position = endSnake;
+            updatePlayerBidakPosition(true);
+          }
+        }
+
+        // Periksa lagi apakah meluncur/mundur menembus 100 secara ajaib
+        if (player.position >= TOTAL_TILES) {
+          showVictoryScreen();
+        } else {
+          // Kembalikan status kontrol dadu ke posisi aktif
+          player.isRolling = false;
+          player.isAnimateMoving = false;
+          document.getElementById('btn-roll').disabled = false;
+          document.getElementById('game-status-text').innerText = "Silakan lemparkan dadu digital kembali!";
+        }
+      }, 1800);
+    }
+
+    // === INTERACTIVE MATERIALS CONTROLLER ===
+    const MATERI_DATA = {
+      desimal: `
+        <h3 class="text-xl font-bold font-futuristic text-cyan-400 mb-2">SISTEM BILANGAN DESIMAL (BASIS 10)</h3>
+        <p class="text-slate-300 text-sm leading-relaxed mb-3">
+          Sistem bilangan desimal merupakan sistem yang kita gunakan sehari-hari. Menggunakan 10 simbol unik yaitu: 
+          <strong class="text-white bg-slate-950 px-2 py-0.5 rounded font-futuristic">0, 1, 2, 3, 4, 5, 6, 7, 8, dan 9</strong>.
+        </p>
+        <div class="bg-slate-950/80 p-4 border border-slate-800 rounded-xl space-y-2 text-sm">
+          <p class="font-bold text-white text-xs uppercase tracking-wider text-cyan-400">Karakteristik Utama:</p>
+          <ul class="list-disc pl-5 text-slate-300 space-y-1">
+            <li>Menggunakan basis atau radiks 10.</li>
+            <li>Nilai tempat dihitung berdasarkan perpangkatan 10 (satuan ($10^0$), puluhan ($10^1$), ratusan ($10^2$), dst).</li>
+            <li>Merupakan dasar utama dari matematika konvensional sebelum diolah komputer.</li>
+          </ul>
+        </div>
+      `,
+      biner: `
+        <h3 class="text-xl font-bold font-futuristic text-fuchsia-400 mb-2">SISTEM BILANGAN BINER (BASIS 2)</h3>
+        <p class="text-slate-300 text-sm leading-relaxed mb-3">
+          Merupakan bahasa ibu (native language) sirkuit komputer digital. Hanya memiliki dua simbol atau nilai keadaan logis yaitu:
+          <strong class="text-white bg-slate-950 px-2 py-0.5 rounded font-futuristic">0 (OFF / Low Voltage) dan 1 (ON / High Voltage)</strong>.
+        </p>
+        <div class="bg-slate-950/80 p-4 border border-slate-800 rounded-xl space-y-2 text-sm">
+          <p class="font-bold text-white text-xs uppercase tracking-wider text-fuchsia-400">Karakteristik Utama:</p>
+          <ul class="list-disc pl-5 text-slate-300 space-y-1">
+            <li>Satu digit biner disebut sebagai <strong>bit</strong> (binary digit).</li>
+            <li>Nilai tempat dihitung berdasarkan perpangkatan 2 (1, 2, 4, 8, 16, 32, dst).</li>
+            <li>Sangat handal dalam menyimpan data magnetik dan transmisi sinyal elektronik.</li>
+          </ul>
+        </div>
+      `,
+      oktal: `
+        <h3 class="text-xl font-bold font-futuristic text-emerald-400 mb-2">SISTEM BILANGAN OKTAL (BASIS 8)</h3>
+        <p class="text-slate-300 text-sm leading-relaxed mb-3">
+          Sistem bilangan oktal merupakan sistem bilangan dengan basis 8 yang mengelompokkan kode biner per 3 bit. Menggunakan 8 simbol:
+          <strong class="text-white bg-slate-950 px-2 py-0.5 rounded font-futuristic">0, 1, 2, 3, 4, 5, 6, dan 7</strong>.
+        </p>
+        <div class="bg-slate-950/80 p-4 border border-slate-800 rounded-xl space-y-2 text-sm">
+          <p class="font-bold text-white text-xs uppercase tracking-wider text-emerald-400">Karakteristik Utama:</p>
+          <ul class="list-disc pl-5 text-slate-300 space-y-1">
+            <li>Sering dipakai pada mikroprosesor lawas.</li>
+            <li>Membantu memperingkas penulisan deretan bit biner yang sangat panjang.</li>
+          </ul>
+        </div>
+      `,
+      heksa: `
+        <h3 class="text-xl font-bold font-futuristic text-amber-400 mb-2">SISTEM BILANGAN HEKSADESIMAL (BASIS 16)</h3>
+        <p class="text-slate-300 text-sm leading-relaxed mb-3">
+          Sistem bilangan heksadesimal mengelompokkan biner per 4 bit. Memiliki 16 simbol unik, menggabungkan angka dan huruf alfabet:
+          <strong class="text-white bg-slate-950 px-2 py-0.5 rounded font-futuristic">0, 1, 2, 3, 4, 5, 6, 7, 8, 9, A(10), B(11), C(12), D(13), E(14), F(15)</strong>.
+        </p>
+        <div class="bg-slate-950/80 p-4 border border-slate-800 rounded-xl space-y-2 text-sm">
+          <p class="font-bold text-white text-xs uppercase tracking-wider text-amber-400">Karakteristik Utama:</p>
+          <ul class="list-disc pl-5 text-slate-300 space-y-1">
+            <li>Digunakan luas untuk penulisan alamat memori (RAM), alamat fisik jaringan (MAC Address), dan kode warna RGB Web (#FFFFFF).</li>
+            <li>Kombinasi digit angka dan huruf memudahkan interpretasi pembacaan data memori.</li>
+          </ul>
+        </div>
+      `,
+      konversi: `
+        <h3 class="text-xl font-bold font-futuristic text-cyan-400 mb-2">PANDUAN PRAKTIS METODE KONVERSI</h3>
+        <div class="space-y-3 text-xs md:text-sm text-slate-300">
+          <div class="border-l-2 border-cyan-500 pl-3">
+            <h4 class="font-bold text-white">Desimal ke Biner (Metode Sisa Bagi / Bagi Dua)</h4>
+            <p>Bagi bilangan desimal dengan 2 berulang kali sampai menghasilkan sisa bagi, tulis sisa hasil bagi dari bawah ke atas.</p>
+            <p class="text-cyan-400 font-mono mt-1">Contoh: Desimal 13 ➜ 13 : 2 = 6 sisa 1 | 6 : 2 = 3 sisa 0 | 3 : 2 = 1 sisa 1 | 1 : 2 = 0 sisa 1. Hasil: 1101</p>
+          </div>
+          <div class="border-l-2 border-fuchsia-500 pl-3">
+            <h4 class="font-bold text-white">Biner ke Desimal (Metode Penjumlahan Bobot Pangkat)</h4>
+            <p>Kalikan setiap digit biner dari belakang dengan bobot perpangkatan 2 ($2^0, 2^1, 2^2, 2^3$, dst), lalu jumlahkan.</p>
+            <p class="text-fuchsia-400 font-mono mt-1">Contoh: Biner 1010 ➜ ($1 \times 2^3$) + ($0 \times 2^2$) + ($1 \times 2^1$) + ($0 \times 2^0$) = 8 + 0 + 2 + 0 = desimal 10</p>
+          </div>
+          <div class="border-l-2 border-emerald-500 pl-3">
+            <h4 class="font-bold text-white">Desimal ke Oktal</h4>
+            <p>Bagi bilangan desimal dengan angka 8 secara berkelanjutan dan kumpulkan sisa baginya.</p>
+            <p class="text-emerald-400 font-mono mt-1">Contoh: Desimal 25 ➜ 25 : 8 = 3 sisa 1. Hasil: 31 Oktal</p>
+          </div>
+          <div class="border-l-2 border-amber-500 pl-3">
+            <h4 class="font-bold text-white">Desimal ke Heksadesimal</h4>
+            <p>Bagi bilangan desimal dengan angka 16 secara berkelanjutan dan kumpulkan sisa baginya (Ingat, angka 10 s.d 15 diganti huruf A s.d F).</p>
+            <p class="text-amber-400 font-mono mt-1">Contoh: Desimal 29 ➜ 29 : 16 = 1 sisa 13 (D). Hasil: 1D Heksadesimal</p>
+          </div>
+        </div>
+      `
+    };
+
+    function switchMateriTab(tabName) {
+      // Toggle class active tombol tab sidebar
+      const buttons = document.querySelectorAll('.materi-tab-btn');
+      buttons.forEach(btn => {
+        btn.classList.remove('active', 'text-cyan-400', 'bg-cyan-950/30', 'border', 'border-cyan-500/30');
+        btn.classList.add('text-slate-400', 'hover:text-white', 'hover:bg-slate-850');
+      });
+
+      // Cari tombol yang di-klik
+      const eventTarget = Array.from(buttons).find(btn => btn.getAttribute('onclick').includes(tabName));
+      if (eventTarget) {
+        eventTarget.classList.add('active', 'text-cyan-400', 'bg-cyan-950/30', 'border', 'border-cyan-500/30');
+        eventTarget.classList.remove('text-slate-400', 'hover:text-white', 'hover:bg-slate-850');
+      }
+
+      // Render isi konten
+      document.getElementById('materi-content-area').innerHTML = MATERI_DATA[tabName];
+    }
+
+    // Event listeners Materi popup
+    document.getElementById('btn-materi').addEventListener('click', () => {
+      document.getElementById('modal-materi').classList.remove('hidden');
+      switchMateriTab('desimal'); // set default tab open
+    });
+
+    document.getElementById('btn-close-materi').addEventListener('click', () => {
+      document.getElementById('modal-materi').classList.add('hidden');
+    });
+
+    // === VICTORY CONGRATULATIONS SCREEN ===
+    function showVictoryScreen() {
+      playSynthSound('victory');
+      
+      // Hitung selisih waktu bermain
+      const endTime = new Date();
+      const diffMs = endTime - player.startTime;
+      const diffMins = Math.floor(diffMs / 60000);
+      const diffSecs = Math.floor((diffMs % 60000) / 1000);
+      const formattedTime = `${diffMins.toString().padStart(2, '0')}:${diffSecs.toString().padStart(2, '0')} Menit`;
+
+      // Kalkulasi Predikat Belajar
+      let predicate = "";
+      let feedback = "";
+      
+      // Standardisasi nilai maksimal 100
+      let totalQuestions = player.correctAnswers + player.wrongAnswers;
+      let scorePercentage = totalQuestions > 0 ? Math.round((player.correctAnswers / totalQuestions) * 100) : 0;
+
+      if (scorePercentage >= 90) {
+        predicate = "🏆 MASTER KONVERSI BILANGAN";
+        feedback = `Selamat, ${player.name}! Anda menunjukkan penguasaan materi konversi bilangan tingkat tinggi. Sempurna untuk siswa kelas VIII!`;
+      } else if (scorePercentage >= 80) {
+        predicate = "🥇 AHLI KONVERSI";
+        feedback = `Sangat hebat, ${player.name}! Anda sangat terampil melakukan konversi desimal, biner, oktal, maupun heksadesimal. Pertahankan prestasi ini!`;
+      } else if (scorePercentage >= 70) {
+        predicate = "🥈 BAIK";
+        feedback = `Kerja bagus, ${player.name}! Pemahaman Anda sudah baik. Cobalah sekali lagi untuk melatih kecepatan berpikir agar bisa meraih lencana Master!`;
+      } else {
+        predicate = "🥉 PERLU LATIHAN";
+        feedback = `Jangan berkecil hati, ${player.name}! Silakan baca kembali bagian panduan materi konversi bilangan dan coba mainkan ulang game ini.`;
+      }
+
+      // Tampilkan hasil ke UI
+      document.getElementById('final-name').innerText = player.name;
+      document.getElementById('final-class').innerText = player.class;
+      document.getElementById('final-time').innerText = formattedTime;
+      document.getElementById('final-score').innerText = scorePercentage;
+      document.getElementById('final-correct').innerText = player.correctAnswers;
+      document.getElementById('final-wrong').innerText = player.wrongAnswers;
+      document.getElementById('final-badge').innerText = predicate;
+      document.getElementById('final-feedback-text').innerText = `"${feedback}"`;
+
+      // Ganti Screen
+      document.getElementById('screen-game').classList.add('hidden');
+      document.getElementById('screen-victory').classList.remove('hidden');
+
+      // Jalankan animasi confetti
+      startConfetti();
+    }
+
+    // === CONFETTI SYSTEM (Built-in Canvas Confetti) ===
+    let confettiActive = false;
+    function startConfetti() {
+      const canvas = document.getElementById('victory-confetti');
+      const ctx = canvas.getContext('2d');
+      
+      canvas.width = canvas.parentElement.clientWidth;
+      canvas.height = canvas.parentElement.clientHeight;
+
+      const particles = [];
+      const colors = ['#06b6d4', '#22d3ee', '#d946ef', '#f43f5e', '#10b981', '#f59e0b'];
+
+      for (let i = 0; i < 100; i++) {
+        particles.push({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height - canvas.height,
+          r: Math.random() * 4 + 4,
+          d: Math.random() * canvas.height,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          tilt: Math.random() * 10 - 5,
+          tiltAngleIncremental: Math.random() * 0.07 + 0.02,
+          tiltAngle: 0
+        });
+      }
+
+      confettiActive = true;
+
+      function draw() {
+        if (!confettiActive) return;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        
+        particles.forEach((p, idx) => {
+          p.tiltAngle += p.tiltAngleIncremental;
+          p.y += (Math.cos(p.d) + 3 + p.r / 2) / 2;
+          p.x += Math.sin(p.tiltAngle);
+          p.tilt = Math.sin(p.tiltAngle - idx / 3) * 15;
+
+          ctx.beginPath();
+          ctx.lineWidth = p.r;
+          ctx.strokeStyle = p.color;
+          ctx.moveTo(p.x + p.tilt + p.r / 2, p.y);
+          ctx.lineTo(p.x + p.tilt, p.y + p.tilt + p.r / 2);
+          ctx.stroke();
+
+          // Jika partikel confetti keluar dari layar bawah, kembalikan ke atas
+          if (p.y > canvas.height) {
+            particles[idx] = {
+              ...p,
+              x: Math.random() * canvas.width,
+              y: -20,
+              tilt: Math.random() * 10 - 5
+            };
+          }
+        });
+
+        requestAnimationFrame(draw);
+      }
+
+      draw();
+    }
+
+    function stopConfetti() {
+      confettiActive = false;
+    }
+
+    // === RESTART & LOGOUT ACTIONS ===
+    
+    function resetToLoginScreen() {
+      stopConfetti();
+      document.getElementById('screen-victory').classList.add('hidden');
+      document.getElementById('screen-game').classList.add('hidden');
+      document.getElementById('screen-login').classList.remove('hidden');
+      
+      // Reset variables
+      player.position = 1;
+      player.score = 0;
+      player.correctAnswers = 0;
+      player.wrongAnswers = 0;
+      player.isRolling = false;
+      player.isAnimateMoving = false;
+      document.getElementById('btn-roll').disabled = false;
+      document.getElementById('dice-roll-result').innerText = "ROLL READY";
+      document.getElementById('input-nama').value = "";
+    }
+
+    function restartCurrentGame() {
+      stopConfetti();
+      document.getElementById('screen-victory').classList.add('hidden');
+      document.getElementById('screen-game').classList.remove('hidden');
+
+      player.position = 1;
+      player.score = 0;
+      player.correctAnswers = 0;
+      player.wrongAnswers = 0;
+      player.isRolling = false;
+      player.isAnimateMoving = false;
+      player.startTime = new Date();
+
+      document.getElementById('btn-roll').disabled = false;
+      document.getElementById('dice-roll-result').innerText = "ROLL READY";
+      document.getElementById('game-status-text').innerText = "Permainan dimulai ulang. Silakan lempar dadu!";
+
+      updateStatsUI();
+      updatePlayerBidakPosition(false);
+      playSynthSound('correct');
+    }
+
+    // Bind event listeners
+    document.getElementById('btn-restart').addEventListener('click', () => {
+      if (confirm("Apakah Anda yakin ingin mengulang permainan dari awal? Semua skor Anda saat ini akan di-reset.")) {
+        restartCurrentGame();
+      }
+    });
+
+    document.getElementById('btn-exit').addEventListener('click', () => {
+      if (confirm("Apakah Anda yakin ingin keluar ke menu login?")) {
+        resetToLoginScreen();
+      }
+    });
+
+    document.getElementById('btn-victory-restart').addEventListener('click', () => {
+      restartCurrentGame();
+    });
+
+    document.getElementById('btn-victory-logout').addEventListener('click', () => {
+      resetToLoginScreen();
+    });
+
+    // Sesuaikan ulang visual koneksi SVG ketika ukuran jendela berubah agar layout responsif
+    window.addEventListener('resize', () => {
+      drawConnections();
+    });
+
+  </script>
+</body>
+</html>
